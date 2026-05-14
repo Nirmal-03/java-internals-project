@@ -1,0 +1,16 @@
+# Java Internal Flow Visualizer — Python requirements
+#
+# This project is a pure static website (HTML + CSS + vanilla JavaScript).
+# It has NO Python runtime dependencies.
+#
+# Python is only used (optionally) to serve the files locally via the
+# standard library's built-in HTTP server:
+#
+#     python3 -m http.server 5173
+#
+# `http.server` ships with Python 3.x — no pip install required.
+#
+# Minimum Python version: 3.6
+#
+# (Leave this file empty of packages. It exists so tools that look for a
+#  requirements.txt — CI runners, Dockerfiles, dependency scanners — find one.)

@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Java Internal Flow — Node Graph Visualizer</title>
+<meta name="description" content="Paste Java code and see exactly what the JVM does, step by step, as a Blender-style node graph flow with explanations." />
+<link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="logo">☕</span>
+      <div>
+        <h1>Java Internal Flow</h1>
+        <div class="sub">Node-graph visualization of JVM execution</div>
+      </div>
+    </div>
+    <div class="topbar-actions">
+      <button id="btn-mindmap" class="btn ghost" title="View whole flow as a mindmap">🧠 Mindmap</button>
+      <button id="btn-sample" class="btn ghost">Sample</button>
+      <button id="btn-help" class="btn ghost">How it works</button>
+      <button id="btn-fit" class="btn ghost" title="Fit to screen">⤢ Fit</button>
+    </div>
+  </header>
+
+  <main class="layout">
+    <!-- LEFT: code + step explainer -->
+    <aside class="side">
+      <section class="panel">
+        <div class="panel-head">
+          <h3>1 · Your Java Code</h3>
+          <span class="hint">paste &amp; press Run</span>
+        </div>
+        <div class="editor">
+          <pre class="gutter" id="gutter"></pre>
+          <textarea id="code" spellcheck="false" wrap="off"></textarea>
+          <pre class="hl" id="hl" aria-hidden="true"></pre>
+        </div>
+        <div class="controls">
+          <button id="btn-run"   class="btn primary">▶ Run Flow</button>
+          <button id="btn-prev"  class="btn">◀ Prev</button>
+          <button id="btn-next"  class="btn">Next ▶</button>
+          <button id="btn-step-line" class="btn" title="Jump to next Java source line (debugger-style step over)">⤼ Step Line</button>
+          <button id="btn-auto"  class="btn">Auto-play</button>
+          <button id="btn-reset" class="btn ghost">⟲ Reset</button>
+        </div>
+        <div class="speed-row">
+          <span>Speed</span>
+          <input type="range" id="speed" min="1" max="10" value="5" />
+          <span class="progress" id="progress">0 / 0</span>
+        </div>
+      </section>
+
+      <section class="panel explainer">
+        <div class="panel-head"><h3>2 · What is happening now?</h3></div>
+        <div class="step-card">
+          <div class="step-head">
+            <span class="step-tag" id="step-tag">IDLE</span>
+            <span class="step-num" id="step-num">—</span>
+            <span class="step-line hidden" id="step-line">line —</span>
+          </div>
+          <h4 class="step-title" id="step-title">Press “Run Flow” to begin</h4>
+
+          <div class="explain-block c-what">
+            <div class="eb-label">What it does</div>
+            <p class="eb-text" id="step-what">Each JVM action becomes a node. Connections show the exact order: first this happens, then that.</p>
+          </div>
+          <div class="explain-block c-why">
+            <div class="eb-label">Why we are here (came from previous step)</div>
+            <p class="eb-text" id="step-why">—</p>
+          </div>
+          <div class="explain-block c-purpose">
+            <div class="eb-label">Why it exists in the JVM</div>
+            <p class="eb-text" id="step-purpose">—</p>
+          </div>
+
+          <div class="step-meta">
+            <div><b>← Previous:</b> <span id="step-prev">—</span></div>
+            <div><b>→ Next:</b>     <span id="step-next">—</span></div>
+          </div>
+        </div>
+        <div class="legend">
+          <div class="lg"><span class="dot c-source"></span>Source</div>
+          <div class="lg"><span class="dot c-loader"></span>ClassLoader</div>
+          <div class="lg"><span class="dot c-link"></span>Linking</div>
+          <div class="lg"><span class="dot c-init"></span>&lt;clinit&gt;</div>
+          <div class="lg"><span class="dot c-method"></span>Method Area</div>
+          <div class="lg"><span class="dot c-stack"></span>JVM Stack</div>
+          <div class="lg"><span class="dot c-heap"></span>Heap</div>
+          <div class="lg"><span class="dot c-pc"></span>PC / Native</div>
+          <div class="lg"><span class="dot c-out"></span>I/O</div>
+          <div class="lg"><span class="dot c-end"></span>End / Error</div>
+        </div>
+      </section>
+    </aside>
+
+    <!-- RIGHT: node-graph canvas -->
+    <section class="canvas-wrap">
+      <div class="column-headers">
+        <div class="ch c-source">Source</div>
+        <div class="ch c-loader">Class Loader</div>
+        <div class="ch c-link">Linking</div>
+        <div class="ch c-init">Initialization</div>
+        <div class="ch c-method">Method Area</div>
+        <div class="ch c-stack">JVM Stack</div>
+        <div class="ch c-heap">Heap</div>
+        <div class="ch c-pc">PC / Native</div>
+        <div class="ch c-out">Output</div>
+      </div>
+      <div class="canvas" id="canvas">
+        <div class="viewport" id="viewport">
+          <svg class="edges" id="edges" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5"
+                      markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                <path d="M0,0 L10,5 L0,10 Z" fill="currentColor"/>
+              </marker>
+              <marker id="arrow-active" viewBox="0 0 10 10" refX="9" refY="5"
+                      markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+                <path d="M0,0 L10,5 L0,10 Z" fill="#ffb454"/>
+              </marker>
+            </defs>
+          </svg>
+          <div class="nodes" id="nodes"></div>
+        </div>
+        <div class="canvas-hint">drag to pan · scroll to zoom</div>
+        <div class="zoom-pill" id="zoom-pill">100%</div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Mindmap modal -->
+  <div class="modal hidden" id="mindmap-modal">
+    <div class="mindmap-wrap">
+      <div class="mindmap-head">
+        <h2>🧠 Execution Mindmap</h2>
+        <div class="mindmap-actions">
+          <span class="hint">drag to pan · scroll to zoom · click a leaf to jump there</span>
+          <button class="btn" id="mm-fit">⤢ Fit</button>
+          <button class="btn primary" id="mm-close">Close</button>
+        </div>
+      </div>
+      <div class="mindmap-body" id="mindmap-body">
+        <svg id="mindmap-svg" xmlns="http://www.w3.org/2000/svg"></svg>
+      </div>
+    </div>
+  </div>
+
+  <!-- Help -->
+  <div class="modal hidden" id="help-modal">
+    <div class="modal-card">
+      <h2>How to read the flow</h2>
+      <p>Every action the JVM performs becomes a <b>node</b>. Curved links connect them in execution order — exactly like nodes in Blender's shader editor.</p>
+      <ul>
+        <li>Columns group nodes by <b>JVM subsystem</b> (ClassLoader → Linking → Initialization → Runtime → I/O).</li>
+        <li>The <b>orange glowing link</b> is the step happening right now.</li>
+        <li>Use <b>◀ Prev / Next ▶</b> to walk through one step at a time, or <b>Auto-play</b>.</li>
+        <li>Read the explanation panel on the left — it always tells you what the current node does, what came before, and what comes next.</li>
+      </ul>
+      <p class="muted">This is a teaching simulator — it parses your Java and models JVM behavior. It does not actually compile/run Java in your browser.</p>
+      <button class="btn primary" id="btn-close-help">Got it</button>
+    </div>
+  </div>
+
+  <footer class="foot">Pure client-side · deployable on GitHub Pages, Vercel, Netlify, or any static host.</footer>
+
+  <script src="js/parser.js"></script>
+  <script src="js/flow.js"></script>
+  <script src="js/graph.js"></script>
+  <script src="js/mindmap.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>

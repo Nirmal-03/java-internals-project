@@ -1,0 +1,11 @@
+{
+  "name": "java-internal-flow-visualizer",
+  "version": "1.0.0",
+  "description": "Paste any Java code and watch the JVM internals (ClassLoader, Method Area, Heap, JVM Stack, PC Register, Native Method Stack) execute it as an animation.",
+  "scripts": {
+    "start": "npx --yes serve . -l 5173",
+    "dev":   "npx --yes serve . -l 5173"
+  },
+  "keywords": ["java", "jvm", "visualizer", "classloader", "heap", "stack", "education"],
+  "license": "MIT"
+}
